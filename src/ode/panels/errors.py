@@ -39,7 +39,7 @@ class ErrorFilterProxyModel(QSortFilterProxyModel):
         return False
 
     def data(self, index, role):
-        """Overrides the data method to set the background color of the cells according the error type."""
+        """Highlight and describe only cells with the error type of this report."""
         if not index.isValid():
             return None
 
@@ -48,6 +48,8 @@ class ErrorFilterProxyModel(QSortFilterProxyModel):
         source_row = source_index.row()
         source_column = source_index.column()
 
+        if role == Qt.ItemDataRole.AccessibleDescriptionRole:
+            return self.sourceModel().get_accessible_error_description(source_index, self.error_type)
         if role == Qt.ItemDataRole.BackgroundRole:
             source_model = self.sourceModel()
 
