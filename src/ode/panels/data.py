@@ -366,13 +366,26 @@ class FrictionlessTableModel(QAbstractTableModel):
         """Returning from a pre-calculated private attribute for performance improvements."""
         return self._column_count
 
+    def get_accessible_error_description(self, index, error_type=None):
+        """Describe the errors highlighted for this cell, optionally filtered by type."""
+        if not index.isValid():
+            return None
+
+        descriptions = [
+            utils.ErrorTexts.get_error_description(kind) or message
+            for column, kind, message in self.errors[index.row()] or ()
+            if (error_type is None or kind == error_type)
+            and (kind == "blank-row" or column == index.column())
+        ]
+        return "\n".join(dict.fromkeys(descriptions)) or None
+
     def data(self, index, role):
         """Returns information to be used to render the Data Table View.
 
         For each cell we return:
          - The value to be displayed in the cell
          - If there is an error in that cell, a red color for the Background.
-         - If there is an error in that cell, a message for the tooltip.
+         - If there is an error in that cell, a description for assistive technology.
         """
         if not index.isValid():
             return None
@@ -392,6 +405,8 @@ class FrictionlessTableModel(QAbstractTableModel):
         if not self.errors[index.row()]:
             return None
 
+        if role == Qt.ItemDataRole.AccessibleDescriptionRole:
+            return self.get_accessible_error_description(index)
         if role == Qt.ItemDataRole.BackgroundRole:
             for error_column, error_type, _ in self.errors[index.row()]:
                 if error_type == "blank-row":
